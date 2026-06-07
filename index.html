@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>目標カウントダウン</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #0a0a08;
+–paper: #111110;
+–gold: #c9a84c;
+–gold-light: #e8c97a;
+–gold-dim: #6b5520;
+–red: #e05252;
+–green: #5ec98a;
+–text: #e8e4d8;
+–text-dim: #7a7468;
+–border: #2a2920;
+}
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Noto Serif JP’, serif;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 2rem 1rem;
+overflow-x: hidden;
+}
+
+/* Subtle grid background */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(201,168,76,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(201,168,76,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+}
+
+.container {
+width: 100%;
+max-width: 560px;
+position: relative;
+}
+
+/* Header */
+.header {
+text-align: center;
+margin-bottom: 2.5rem;
+animation: fadeDown 0.8s ease both;
+}
+.header-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.65rem;
+letter-spacing: 0.3em;
+color: var(–gold-dim);
+text-transform: uppercase;
+margin-bottom: 0.5rem;
+}
+.header-title {
+font-size: 1.1rem;
+font-weight: 300;
+color: var(–text-dim);
+letter-spacing: 0.1em;
+}
+
+/* Main card */
+.card {
+background: var(–paper);
+border: 1px solid var(–border);
+border-radius: 2px;
+padding: 2rem;
+position: relative;
+animation: fadeUp 0.8s ease 0.1s both;
+}
+.card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 2px;
+background: linear-gradient(90deg, transparent, var(–gold), transparent);
+}
+
+/* Goal section */
+.goal-section {
+text-align: center;
+padding-bottom: 1.8rem;
+border-bottom: 1px solid var(–border);
+margin-bottom: 1.8rem;
+}
+.goal-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.25em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.6rem;
+}
+.goal-amount {
+font-size: 2.8rem;
+font-weight: 700;
+color: var(–gold-light);
+letter-spacing: -0.02em;
+line-height: 1;
+}
+.goal-unit {
+font-size: 1rem;
+font-weight: 300;
+color: var(–gold-dim);
+margin-left: 0.2em;
+}
+
+/* Progress bar */
+.progress-section {
+margin-bottom: 1.8rem;
+}
+.progress-header {
+display: flex;
+justify-content: space-between;
+align-items: baseline;
+margin-bottom: 0.8rem;
+}
+.progress-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.2em;
+color: var(–text-dim);
+text-transform: uppercase;
+}
+.progress-pct {
+font-family: ‘DM Mono’, monospace;
+font-size: 1.4rem;
+font-weight: 500;
+color: var(–gold);
+}
+.progress-bar-track {
+height: 6px;
+background: var(–border);
+border-radius: 3px;
+overflow: hidden;
+margin-bottom: 0.5rem;
+}
+.progress-bar-fill {
+height: 100%;
+background: linear-gradient(90deg, var(–gold-dim), var(–gold-light));
+border-radius: 3px;
+transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+position: relative;
+overflow: hidden;
+}
+.progress-bar-fill::after {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: linear-gradient(90deg, transparent 60%, rgba(255,255,255,0.15));
+animation: shimmer 2.5s ease infinite;
+}
+@keyframes shimmer {
+0%, 100% { opacity: 0; }
+50% { opacity: 1; }
+}
+.progress-amounts {
+display: flex;
+justify-content: space-between;
+}
+.progress-current, .progress-remaining {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.7rem;
+}
+.progress-current { color: var(–green); }
+.progress-remaining { color: var(–red); text-align: right; }
+.progress-current span, .progress-remaining span {
+display: block;
+font-size: 0.55rem;
+letter-spacing: 0.15em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.15rem;
+}
+
+/* Stats grid */
+.stats-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 1rem;
+margin-bottom: 1.8rem;
+padding-bottom: 1.8rem;
+border-bottom: 1px solid var(–border);
+}
+.stat-box {
+background: rgba(201,168,76,0.03);
+border: 1px solid var(–border);
+border-radius: 2px;
+padding: 1rem;
+text-align: center;
+}
+.stat-box.highlight {
+border-color: var(–gold-dim);
+background: rgba(201,168,76,0.06);
+}
+.stat-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.55rem;
+letter-spacing: 0.2em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.5rem;
+}
+.stat-value {
+font-family: ‘DM Mono’, monospace;
+font-size: 1.6rem;
+font-weight: 500;
+line-height: 1;
+color: var(–text);
+}
+.stat-box.highlight .stat-value {
+color: var(–gold-light);
+}
+.stat-unit {
+font-size: 0.65rem;
+color: var(–text-dim);
+margin-left: 0.2em;
+}
+
+/* Daily target */
+.daily-section {
+background: rgba(224,82,82,0.05);
+border: 1px solid rgba(224,82,82,0.15);
+border-radius: 2px;
+padding: 1.2rem;
+text-align: center;
+margin-bottom: 1.8rem;
+}
+.daily-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.2em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.5rem;
+}
+.daily-value {
+font-family: ‘DM Mono’, monospace;
+font-size: 2rem;
+font-weight: 500;
+color: var(–red);
+}
+.daily-sub {
+font-size: 0.65rem;
+color: var(–text-dim);
+margin-top: 0.3rem;
+}
+
+/* Calendar strip */
+.calendar-section { margin-bottom: 0; }
+.calendar-label {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.55rem;
+letter-spacing: 0.2em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.8rem;
+text-align: center;
+}
+.days-strip {
+display: flex;
+flex-wrap: wrap;
+gap: 3px;
+}
+.day-dot {
+width: 10px;
+height: 10px;
+border-radius: 2px;
+background: rgba(201,168,76,0.15);
+border: 1px solid rgba(201,168,76,0.2);
+}
+.day-dot.active {
+background: var(–gold);
+border-color: var(–gold-light);
+box-shadow: 0 0 4px rgba(201,168,76,0.4);
+}
+
+/* Footer */
+.footer {
+text-align: center;
+margin-top: 1.5rem;
+animation: fadeUp 0.8s ease 0.3s both;
+}
+.footer-text {
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.15em;
+color: var(–text-dim);
+}
+.footer-date {
+color: var(–gold-dim);
+}
+
+/* Edit button */
+.edit-btn {
+display: block;
+margin: 1.5rem auto 0;
+background: none;
+border: 1px solid var(–border);
+color: var(–text-dim);
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+padding: 0.5rem 1.2rem;
+cursor: pointer;
+border-radius: 2px;
+transition: all 0.2s ease;
+}
+.edit-btn:hover {
+border-color: var(–gold-dim);
+color: var(–gold);
+}
+
+/* Modal */
+.modal-overlay {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.8);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 100;
+padding: 1rem;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.3s ease;
+}
+.modal-overlay.open {
+opacity: 1;
+pointer-events: all;
+}
+.modal {
+background: var(–paper);
+border: 1px solid var(–border);
+border-top: 2px solid var(–gold-dim);
+border-radius: 2px;
+padding: 2rem;
+width: 100%;
+max-width: 360px;
+}
+.modal h3 {
+font-size: 0.8rem;
+font-weight: 400;
+letter-spacing: 0.15em;
+color: var(–gold);
+margin-bottom: 1.5rem;
+font-family: ‘DM Mono’, monospace;
+text-transform: uppercase;
+}
+.field {
+margin-bottom: 1.2rem;
+}
+.field label {
+display: block;
+font-family: ‘DM Mono’, monospace;
+font-size: 0.6rem;
+letter-spacing: 0.15em;
+color: var(–text-dim);
+text-transform: uppercase;
+margin-bottom: 0.4rem;
+}
+.field input {
+width: 100%;
+background: var(–bg);
+border: 1px solid var(–border);
+border-radius: 2px;
+padding: 0.6rem 0.8rem;
+color: var(–text);
+font-family: ‘DM Mono’, monospace;
+font-size: 0.9rem;
+outline: none;
+transition: border-color 0.2s;
+}
+.field input:focus { border-color: var(–gold-dim); }
+.modal-btns {
+display: flex;
+gap: 0.8rem;
+margin-top: 1.5rem;
+}
+.btn-save, .btn-cancel {
+flex: 1;
+padding: 0.6rem;
+border-radius: 2px;
+font-family: ‘DM Mono’, monospace;
+font-size: 0.65rem;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.2s;
+}
+.btn-save {
+background: var(–gold-dim);
+border: 1px solid var(–gold-dim);
+color: var(–bg);
+}
+.btn-save:hover { background: var(–gold); border-color: var(–gold); }
+.btn-cancel {
+background: none;
+border: 1px solid var(–border);
+color: var(–text-dim);
+}
+.btn-cancel:hover { border-color: var(–text-dim); color: var(–text); }
+
+@keyframes fadeDown {
+from { opacity: 0; transform: translateY(-12px); }
+to { opacity: 1; transform: none; }
+}
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(12px); }
+to { opacity: 1; transform: none; }
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="header-label">WORK GOAL TRACKER</div>
+    <div class="header-title">仕事カウントダウン</div>
+  </div>
+
+  <div class="card">
+    <!-- Goal -->
+    <div class="goal-section">
+      <div class="goal-label">TARGET GOAL</div>
+      <div class="goal-amount" id="goalDisplay">2,400<span class="goal-unit">万円</span></div>
+    </div>
+
+```
+<!-- Progress -->
+<div class="progress-section">
+  <div class="progress-header">
+    <div class="progress-label">PROGRESS</div>
+    <div class="progress-pct" id="pctDisplay">75.98%</div>
+  </div>
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressBar" style="width:75.98%"></div>
+  </div>
+  <div class="progress-amounts">
+    <div class="progress-current">
+      <span>達成</span>
+      <span id="currentDisplay">1,823.5万円</span>
+    </div>
+    <div class="progress-remaining">
+      <span>残り</span>
+      <span id="remainDisplay">576.5万円</span>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-box highlight">
+    <div class="stat-label">残り稼働日数</div>
+    <div class="stat-value" id="daysDisplay">48<span class="stat-unit">日</span></div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">残り金額</div>
+    <div class="stat-value" id="remainSmall">576.5<span class="stat-unit">万</span></div>
+  </div>
+</div>
+
+<!-- Daily target -->
+<div class="daily-section">
+  <div class="daily-label">1日あたりの目標額</div>
+  <div class="daily-value" id="dailyDisplay">12.01万円</div>
+  <div class="daily-sub" id="dailySub">48日で 576.5万円 を達成するには</div>
+</div>
+
+<!-- Calendar dots -->
+<div class="calendar-section">
+  <div class="calendar-label">REMAINING WORK DAYS</div>
+  <div class="days-strip" id="daysStrip"></div>
+</div>
+```
+
+  </div>
+
+<button class="edit-btn" onclick="openModal()">▸ 数値を編集する</button>
+
+  <div class="footer">
+    <div class="footer-text">更新日: <span class="footer-date" id="todayDate"></span></div>
+  </div>
+</div>
+
+<!-- Modal -->
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>数値を編集</h3>
+    <div class="field">
+      <label>目標金額（万円）</label>
+      <input type="number" id="inputGoal" value="2400" step="0.1">
+    </div>
+    <div class="field">
+      <label>現在の達成金額（万円）</label>
+      <input type="number" id="inputCurrent" value="1823.5" step="0.1">
+    </div>
+    <div class="field">
+      <label>残り稼働日数（日）</label>
+      <input type="number" id="inputDays" value="48" step="1" min="1">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-save" onclick="saveAndClose()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = {
+    goal: 2400,
+    current: 1823.5,
+    days: 48
+  };
+
+  function fmt(n) {
+    if (Number.isInteger(n) || n % 1 === 0) return n.toLocaleString('ja-JP');
+    return n.toLocaleString('ja-JP', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  function render() {
+    const { goal, current, days } = state;
+    const remain = Math.max(0, goal - current);
+    const pct = Math.min(100, (current / goal) * 100);
+    const daily = days > 0 ? remain / days : 0;
+
+    document.getElementById('goalDisplay').innerHTML = `${fmt(goal)}<span class="goal-unit">万円</span>`;
+    document.getElementById('pctDisplay').textContent = pct.toFixed(2) + '%';
+    document.getElementById('progressBar').style.width = pct.toFixed(2) + '%';
+    document.getElementById('currentDisplay').textContent = fmt(current) + '万円';
+    document.getElementById('remainDisplay').textContent = fmt(remain) + '万円';
+    document.getElementById('daysDisplay').innerHTML = `${days}<span class="stat-unit">日</span>`;
+    document.getElementById('remainSmall').innerHTML = `${fmt(remain)}<span class="stat-unit">万</span>`;
+    document.getElementById('dailyDisplay').textContent = fmt(Math.round(daily * 100) / 100) + '万円';
+    document.getElementById('dailySub').textContent = `${days}日で ${fmt(remain)}万円 を達成するには`;
+
+    // Dots
+    const strip = document.getElementById('daysStrip');
+    strip.innerHTML = '';
+    for (let i = 0; i < days; i++) {
+      const d = document.createElement('div');
+      d.className = 'day-dot active';
+      d.style.animationDelay = (i * 0.02) + 's';
+      strip.appendChild(d);
+    }
+
+    // Date
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth()+1, d2 = now.getDate();
+    document.getElementById('todayDate').textContent = `${y}年${m}月${d2}日`;
+  }
+
+  function openModal() {
+    document.getElementById('inputGoal').value = state.goal;
+    document.getElementById('inputCurrent').value = state.current;
+    document.getElementById('inputDays').value = state.days;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function saveAndClose() {
+    const g = parseFloat(document.getElementById('inputGoal').value);
+    const c = parseFloat(document.getElementById('inputCurrent').value);
+    const d = parseInt(document.getElementById('inputDays').value);
+    if (!isNaN(g) && !isNaN(c) && !isNaN(d) && d > 0) {
+      state = { goal: g, current: c, days: d };
+      render();
+    }
+    closeModal();
+  }
+
+  // Close on overlay click
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  render();
+</script>
+
+</body>
+</html>
+
